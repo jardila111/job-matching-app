@@ -1,0 +1,4 @@
+Software Student at VCC. 
+Skills: Python, SQL, PostgreSQL, Java, HTML, CSS.
+Experience: Developed a job matching app using FastAPI and Selenium. 
+Familiar with Docker and Linux environments.
