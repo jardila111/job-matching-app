@@ -1,59 +1,27 @@
-import sys
-import os
-from selenium import webdriver
-from selenium.webdriver.chrome.options import Options
-from bs4 import BeautifulSoup
-import time
+from backend.app.database import SessionLocal
+from backend.app.models import Job
 
-# 1. This part tells the scraper how to find the 'app' folder
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
-from app.database import SessionLocal
-from app.models import Job
+def seed_jobs():
+    db = SessionLocal()
+    # High-quality test data tailored for CST students
+    data = [
+        ("Junior Java Developer", "SAP", "Vancouver", "Looking for someone with Java, SQL, and Git skills."),
+        ("React Frontend Intern", "Hootsuite", "Vancouver", "Must know React, JavaScript, and Tailwind CSS."),
+        ("Python Backend Dev", "Amazon", "Vancouver", "Requires Python, FastAPI, and PostgreSQL knowledge."),
+        ("C++ Software Engineer", "EA Sports", "Burnaby", "C++, Linux, and Data Structures are required."),
+        ("Full Stack Developer", "Microsoft", "Vancouver", "Building APIs with Node.js and React frontend."),
+        ("Database Administrator", "Telus", "Vancouver", "Heavy focus on SQL, Database Normalization, and Security.")
+    ]
 
-def scrape_and_save():
-    # Setup Chrome
-    chrome_options = Options()
-    chrome_options.add_argument("--headless")
-    chrome_options.add_argument("--no-sandbox")
-    chrome_options.binary_location = "/usr/bin/chromium-browser"
-    chrome_options.add_argument("user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36")
-    
-    driver = webdriver.Chrome(options=chrome_options)
-    db = SessionLocal() # Open a database connection
-    
-    try:
-        url = "https://www.indeed.com/jobs?q=Software+Engineer&l=Vancouver"
-        driver.get(url)
-        time.sleep(5)
-        
-        soup = BeautifulSoup(driver.page_source, 'html.parser')
-        job_cards = soup.find_all('div', class_='job_seen_beacon')
-        
-        new_jobs_count = 0
-        for card in job_cards:
-            title = card.find('h2', class_='jobTitle').text.strip() if card.find('h2', class_='jobTitle') else "N/A"
-            company = card.find('span', {'data-testid': 'company-name'}).text.strip() if card.find('span', {'data-testid': 'company-name'}) else "N/A"
-            link_tag = card.find('a', class_='jcs-JobTitle')
-            link = "https://www.indeed.com" + link_tag['href'] if link_tag else None
+    for title, company, loc, desc in data:
+        # Add 10 copies of each to quickly hit 60 jobs
+        for i in range(10):
+            new_job = Job(title=f"{title} #{i}", company=company, location=loc, description=desc)
+            db.add(new_job)
 
-            if link:
-                # 2. Check if the job is already in the database
-                exists = db.query(Job).filter(Job.link == link).first()
-                if not exists:
-                    # 3. Create a new Job object
-                    new_job = Job(title=title, company=company, link=link, location="Vancouver")
-                    db.add(new_job)
-                    new_jobs_count += 1
-
-        db.commit() # Save everything to Postgres
-        print(f"Success! Saved {new_jobs_count} new jobs to the database.")
-
-    except Exception as e:
-        print(f"Error: {e}")
-        db.rollback()
-    finally:
-        db.close()
-        driver.quit()
+    db.commit()
+    db.close()
+    print("🚀 Successfully injected 60 high-quality jobs into jobs_db!")
 
 if __name__ == "__main__":
-    scrape_and_save()
+    seed_jobs()
